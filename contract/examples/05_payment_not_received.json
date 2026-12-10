@@ -1,0 +1,139 @@
+{
+  "description": "Negation: 'payment nahi aaya' must never become a receipt.",
+  "request": {
+    "requestId": "7f3c2a10-0000-4000-8000-000000000005",
+    "schemaVersion": "1",
+    "transcript": "Ramesh ka payment abhi tak nahi aaya",
+    "locale": "hi-IN",
+    "allowedIntents": [
+      "CREATE_ORDER",
+      "MODIFY_ORDER",
+      "CREATE_DISPATCH",
+      "MARK_ORDER_COMPLETE",
+      "RECORD_CASH_RECEIPT",
+      "SUBMIT_PAYMENT_CLAIM",
+      "RECORD_CHEQUE",
+      "ALLOCATE_VERIFIED_CREDIT",
+      "QUERY_OUTSTANDING",
+      "RECORD_STOCK_INWARD",
+      "RECORD_RETURN",
+      "QUERY_STOCK_BALANCE",
+      "QUERY_ORDER_STATUS"
+    ],
+    "captureContext": {
+      "capturedAt": "2026-12-10T04:00:00Z",
+      "timezone": "Asia/Kolkata",
+      "asrVersion": "whisper-small-q5_1"
+    },
+    "hints": {
+      "customers": [
+        {
+          "name": "Ramesh Traders",
+          "aliases": [
+            "Ramesh"
+          ]
+        },
+        {
+          "name": "Suresh Hardware",
+          "aliases": [
+            "Suresh"
+          ]
+        },
+        {
+          "name": "Gupta Building Materials",
+          "aliases": [
+            "Gupta ji",
+            "Gupta"
+          ]
+        },
+        {
+          "name": "Sharma Hardware",
+          "aliases": [
+            "Sharma"
+          ]
+        },
+        {
+          "name": "Verma Stores",
+          "aliases": [
+            "Verma ji"
+          ]
+        }
+      ],
+      "products": [
+        {
+          "name": "Ambuja Cement 50kg",
+          "aliases": [
+            "ambuja"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "UltraTech Cement 50kg",
+          "aliases": [
+            "ultratech"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "Asian Paints Apex 1L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Asian Paints Apex 4L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Bisleri 1L",
+          "aliases": [
+            "bisleri"
+          ],
+          "unit": "BOTTLE"
+        }
+      ],
+      "godowns": [
+        {
+          "name": "Main Godown",
+          "aliases": [
+            "main godown",
+            "bada godown"
+          ]
+        },
+        {
+          "name": "Godown 2",
+          "aliases": [
+            "chhota godown"
+          ]
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": "OK",
+    "intent": "QUERY_OUTSTANDING",
+    "fields": {
+      "customerMention": {
+        "text": "Ramesh",
+        "latin": null,
+        "matchedHint": "Ramesh Traders"
+      }
+    },
+    "detectedIntents": [],
+    "missingFields": [],
+    "ambiguities": [],
+    "unsupportedReason": null,
+    "requestId": "7f3c2a10-0000-4000-8000-000000000005",
+    "schemaVersion": "1",
+    "metadata": {
+      "provider": "mock",
+      "modelVersion": "mock-fixtures-v1",
+      "promptVersion": "v1.4",
+      "latencyMs": 0
+    }
+  }
+}

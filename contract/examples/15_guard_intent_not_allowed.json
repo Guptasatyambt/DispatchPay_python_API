@@ -1,0 +1,121 @@
+{
+  "description": "Same transcript as the PRD example, but this user may only create orders: the guard refuses it.",
+  "request": {
+    "requestId": "7f3c2a10-0000-4000-8000-000000000015",
+    "schemaVersion": "1",
+    "transcript": "Ramesh se paanch hazaar cash mile",
+    "locale": "hi-IN",
+    "allowedIntents": [
+      "CREATE_ORDER"
+    ],
+    "captureContext": {
+      "capturedAt": "2026-12-10T04:00:00Z",
+      "timezone": "Asia/Kolkata",
+      "asrVersion": "whisper-small-q5_1"
+    },
+    "hints": {
+      "customers": [
+        {
+          "name": "Ramesh Traders",
+          "aliases": [
+            "Ramesh"
+          ]
+        },
+        {
+          "name": "Suresh Hardware",
+          "aliases": [
+            "Suresh"
+          ]
+        },
+        {
+          "name": "Gupta Building Materials",
+          "aliases": [
+            "Gupta ji",
+            "Gupta"
+          ]
+        },
+        {
+          "name": "Sharma Hardware",
+          "aliases": [
+            "Sharma"
+          ]
+        },
+        {
+          "name": "Verma Stores",
+          "aliases": [
+            "Verma ji"
+          ]
+        }
+      ],
+      "products": [
+        {
+          "name": "Ambuja Cement 50kg",
+          "aliases": [
+            "ambuja"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "UltraTech Cement 50kg",
+          "aliases": [
+            "ultratech"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "Asian Paints Apex 1L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Asian Paints Apex 4L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Bisleri 1L",
+          "aliases": [
+            "bisleri"
+          ],
+          "unit": "BOTTLE"
+        }
+      ],
+      "godowns": [
+        {
+          "name": "Main Godown",
+          "aliases": [
+            "main godown",
+            "bada godown"
+          ]
+        },
+        {
+          "name": "Godown 2",
+          "aliases": [
+            "chhota godown"
+          ]
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": "UNSUPPORTED",
+    "intent": null,
+    "fields": null,
+    "detectedIntents": [],
+    "missingFields": [],
+    "ambiguities": [],
+    "unsupportedReason": "INTENT_NOT_ALLOWED",
+    "requestId": "7f3c2a10-0000-4000-8000-000000000015",
+    "schemaVersion": "1",
+    "metadata": {
+      "provider": "mock",
+      "modelVersion": "mock-fixtures-v1",
+      "promptVersion": "v1.4",
+      "latencyMs": 0
+    }
+  }
+}

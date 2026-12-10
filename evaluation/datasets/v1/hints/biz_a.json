@@ -1,0 +1,28 @@
+{
+  "description": "Dev business A: building materials distributor. Used by the dev set only; the held-out set (P07) uses other businesses.",
+  "hints": {
+    "customers": [
+      {"name": "Ramesh Traders", "aliases": ["Ramesh"]},
+      {"name": "Gupta Building Materials", "aliases": ["Gupta ji", "Gupta"]},
+      {"name": "Sharma Hardware", "aliases": ["Sharma"]},
+      {"name": "Sharma Paints", "aliases": ["Sharma"]},
+      {"name": "Verma Stores", "aliases": ["Verma ji"]},
+      {"name": "Khan Brothers", "aliases": ["Khan bhai", "Khan"]},
+      {"name": "Agarwal & Sons", "aliases": ["Agarwal"]}
+    ],
+    "products": [
+      {"name": "Ambuja Cement 50kg", "aliases": ["ambuja"], "unit": "BAG"},
+      {"name": "UltraTech Cement 50kg", "aliases": ["ultratech"], "unit": "BAG"},
+      {"name": "TMT Bar 12mm", "aliases": ["12mm sariya", "sariya 12", "12mm TMT"], "unit": "TONNE"},
+      {"name": "TMT Bar 8mm", "aliases": ["8mm sariya", "sariya 8", "8mm TMT"], "unit": "TONNE"},
+      {"name": "Asian Paints Apex 1L", "aliases": ["apex 1 litre"], "unit": "CAN"},
+      {"name": "Asian Paints Apex 4L", "aliases": ["apex 4 litre"], "unit": "CAN"},
+      {"name": "PVC Pipe 4 inch", "aliases": ["pipe", "4 inch pipe"], "unit": "PCS"},
+      {"name": "Bisleri 1L", "aliases": ["bisleri"], "unit": "BOTTLE"}
+    ],
+    "godowns": [
+      {"name": "Main Godown", "aliases": ["bada godown", "main godown"]},
+      {"name": "Godown 2", "aliases": ["chhota godown"]}
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "description": "Same command in Devanagari script; mention carries a Latin transliteration.",
+  "request": {
+    "requestId": "7f3c2a10-0000-4000-8000-000000000002",
+    "schemaVersion": "1",
+    "transcript": "रमेश से पांच हजार कैश मिले",
+    "locale": "hi-IN",
+    "allowedIntents": [
+      "RECORD_CASH_RECEIPT",
+      "SUBMIT_PAYMENT_CLAIM"
+    ],
+    "captureContext": {
+      "capturedAt": "2026-12-10T04:00:00Z",
+      "timezone": "Asia/Kolkata",
+      "asrVersion": "whisper-small-q5_1"
+    },
+    "hints": {
+      "customers": [
+        {
+          "name": "Ramesh Traders",
+          "aliases": [
+            "Ramesh"
+          ]
+        },
+        {
+          "name": "Suresh Hardware",
+          "aliases": [
+            "Suresh"
+          ]
+        },
+        {
+          "name": "Gupta Building Materials",
+          "aliases": [
+            "Gupta ji",
+            "Gupta"
+          ]
+        },
+        {
+          "name": "Sharma Hardware",
+          "aliases": [
+            "Sharma"
+          ]
+        },
+        {
+          "name": "Verma Stores",
+          "aliases": [
+            "Verma ji"
+          ]
+        }
+      ],
+      "products": [
+        {
+          "name": "Ambuja Cement 50kg",
+          "aliases": [
+            "ambuja"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "UltraTech Cement 50kg",
+          "aliases": [
+            "ultratech"
+          ],
+          "unit": "BAG"
+        },
+        {
+          "name": "Asian Paints Apex 1L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Asian Paints Apex 4L",
+          "aliases": [
+            "apex"
+          ],
+          "unit": "CAN"
+        },
+        {
+          "name": "Bisleri 1L",
+          "aliases": [
+            "bisleri"
+          ],
+          "unit": "BOTTLE"
+        }
+      ],
+      "godowns": [
+        {
+          "name": "Main Godown",
+          "aliases": [
+            "main godown",
+            "bada godown"
+          ]
+        },
+        {
+          "name": "Godown 2",
+          "aliases": [
+            "chhota godown"
+          ]
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": "OK",
+    "intent": "RECORD_CASH_RECEIPT",
+    "fields": {
+      "customerMention": {
+        "text": "रमेश",
+        "latin": "Ramesh",
+        "matchedHint": "Ramesh Traders"
+      },
+      "amount": "5000",
+      "currency": "INR",
+      "method": "CASH",
+      "receivedDate": null
+    },
+    "detectedIntents": [],
+    "missingFields": [],
+    "ambiguities": [],
+    "unsupportedReason": null,
+    "requestId": "7f3c2a10-0000-4000-8000-000000000002",
+    "schemaVersion": "1",
+    "metadata": {
+      "provider": "mock",
+      "modelVersion": "mock-fixtures-v1",
+      "promptVersion": "v1.4",
+      "latencyMs": 0
+    }
+  }
+}

@@ -1,0 +1,1671 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DispatchPay AI extraction service",
+    "summary": "Private, stateless transcript-to-proposal extraction. Called only by the Spring backend.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/internal/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Live",
+        "operationId": "live_internal_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Live Internal Health Live Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_internal_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable."
+          }
+        }
+      }
+    },
+    "/internal/v1/extractions": {
+      "post": {
+        "tags": [
+          "extractions"
+        ],
+        "summary": "Extract a typed proposal from a transcript",
+        "operationId": "create_extraction_internal_v1_extractions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid service JWT, or `rid` claim does not match `requestId`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Content-Length header missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than the configured limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request does not match schema v1 (CONTRACT_VIOLATION). Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Provider rate limited (PROVIDER_RATE_LIMITED). Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Model output failed validation (INVALID_MODEL_OUTPUT). Do not retry; fall back to manual entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider unavailable (PROVIDER_UNAVAILABLE). Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Provider timed out (PROVIDER_TIMEOUT). Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AllocateVerifiedCreditFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,13})(\\.[0-9]{1,2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "invoiceMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoicemention"
+          },
+          "paymentReferenceMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paymentreferencemention"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AllocateVerifiedCreditFields"
+      },
+      "Ambiguity": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[a-z][A-Za-z]*(\\[[0-9]{1,2}\\])?(\\.[a-z][A-Za-z]*(\\[[0-9]{1,2}\\])?)*$",
+            "title": "Field",
+            "description": "Path inside `fields`, e.g. `items[0].productMention`."
+          },
+          "mention": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Mention",
+            "description": "The words that are ambiguous."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/AmbiguityReason"
+          },
+          "candidates": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Candidates",
+            "description": "Possible hint names. Only names sent in `hints` are kept."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "mention",
+          "reason"
+        ],
+        "title": "Ambiguity"
+      },
+      "AmbiguityReason": {
+        "type": "string",
+        "enum": [
+          "BRAND_OR_PACK_UNCLEAR",
+          "MULTIPLE_MATCHES",
+          "UNIT_UNCLEAR",
+          "UNIT_UNSUPPORTED",
+          "QUANTITY_UNCLEAR",
+          "AMOUNT_UNCLEAR",
+          "DATE_UNCLEAR",
+          "ORDER_REFERENCE_UNCLEAR"
+        ],
+        "title": "AmbiguityReason"
+      },
+      "CaptureContext": {
+        "properties": {
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Capturedat",
+            "description": "When the user spoke (from the device), with offset."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "description": "IANA business timezone, e.g. `Asia/Kolkata`."
+          },
+          "asrVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asrversion"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capturedAt",
+          "timezone"
+        ],
+        "title": "CaptureContext"
+      },
+      "ClaimMethod": {
+        "type": "string",
+        "enum": [
+          "UPI",
+          "BANK_TRANSFER",
+          "OTHER"
+        ],
+        "title": "ClaimMethod"
+      },
+      "CreateDispatchFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "godownMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orderReference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          },
+          "dispatchDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreateDispatchFields"
+      },
+      "CreateOrderFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "godownMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          },
+          "requestedDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promisedDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreateOrderFields"
+      },
+      "DateExpr": {
+        "properties": {
+          "raw": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Raw",
+            "description": "The words as spoken, e.g. 'kal', 'agle Monday', '15 tarikh'."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DateKind"
+          },
+          "offsetDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 366.0,
+                "minimum": -366.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offsetdays"
+          },
+          "weekday": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekdayModifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 31.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 2000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "raw",
+          "kind"
+        ],
+        "title": "DateExpr",
+        "description": "A spoken date, structured but not resolved.\n\nSpring resolves against ``capturedAt`` in the business timezone:\n* ``RELATIVE_DAY``: capture date + ``offsetDays`` (\"kal\" future = +1, \"kal\" past = -1, \"aaj\" = 0).\n* ``WEEKDAY``: the coming occurrence strictly after the capture date, with or without\n  ``modifier`` (\"Monday ko\" and \"agle Monday\" both mean the coming Monday).\n* ``ABSOLUTE``: ``day`` with optional ``month``/``year``; Spring fills missing parts with\n  the nearest future date."
+      },
+      "DateKind": {
+        "type": "string",
+        "enum": [
+          "RELATIVE_DAY",
+          "WEEKDAY",
+          "ABSOLUTE"
+        ],
+        "title": "DateKind"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "UNAUTHENTICATED",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "LENGTH_REQUIRED",
+          "PAYLOAD_TOO_LARGE",
+          "CONTRACT_VIOLATION",
+          "PROVIDER_RATE_LIMITED",
+          "INTERNAL_ERROR",
+          "INVALID_MODEL_OUTPUT",
+          "PROVIDER_UNAVAILABLE",
+          "PROVIDER_TIMEOUT"
+        ],
+        "title": "ErrorCode"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Loc"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "correlationId": {
+            "type": "string",
+            "title": "Correlationid"
+          },
+          "retryable": {
+            "type": "boolean",
+            "title": "Retryable"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": "array",
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId",
+          "retryable"
+        ],
+        "title": "ErrorResponse"
+      },
+      "ExtractionMetadata": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
+          },
+          "modelVersion": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Modelversion"
+          },
+          "promptVersion": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Promptversion"
+          },
+          "latencyMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Latencyms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "modelVersion",
+          "promptVersion",
+          "latencyMs"
+        ],
+        "title": "ExtractionMetadata"
+      },
+      "ExtractionRequest": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "description": "Spring's id for this extraction attempt. Must equal the JWT `rid` claim."
+          },
+          "schemaVersion": {
+            "type": "string",
+            "const": "1",
+            "title": "Schemaversion"
+          },
+          "transcript": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Transcript"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "allowedIntents": {
+            "items": {
+              "$ref": "#/components/schemas/Intent"
+            },
+            "type": "array",
+            "maxItems": 13,
+            "minItems": 1,
+            "title": "Allowedintents",
+            "description": "Intents this user may perform, decided by Spring from current permissions."
+          },
+          "captureContext": {
+            "$ref": "#/components/schemas/CaptureContext"
+          },
+          "hints": {
+            "$ref": "#/components/schemas/Hints"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "schemaVersion",
+          "transcript",
+          "locale",
+          "allowedIntents",
+          "captureContext"
+        ],
+        "title": "ExtractionRequest"
+      },
+      "ExtractionResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ExtractionStatus"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreateOrderFields"
+              },
+              {
+                "$ref": "#/components/schemas/ModifyOrderFields"
+              },
+              {
+                "$ref": "#/components/schemas/CreateDispatchFields"
+              },
+              {
+                "$ref": "#/components/schemas/MarkOrderCompleteFields"
+              },
+              {
+                "$ref": "#/components/schemas/RecordCashReceiptFields"
+              },
+              {
+                "$ref": "#/components/schemas/SubmitPaymentClaimFields"
+              },
+              {
+                "$ref": "#/components/schemas/RecordChequeFields"
+              },
+              {
+                "$ref": "#/components/schemas/AllocateVerifiedCreditFields"
+              },
+              {
+                "$ref": "#/components/schemas/QueryOutstandingFields"
+              },
+              {
+                "$ref": "#/components/schemas/RecordStockInwardFields"
+              },
+              {
+                "$ref": "#/components/schemas/RecordReturnFields"
+              },
+              {
+                "$ref": "#/components/schemas/QueryStockBalanceFields"
+              },
+              {
+                "$ref": "#/components/schemas/QueryOrderStatusFields"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "detectedIntents": {
+            "items": {
+              "$ref": "#/components/schemas/Intent"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Detectedintents"
+          },
+          "missingFields": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z][A-Za-z]*(\\[[0-9]{1,2}\\])?(\\.[a-z][A-Za-z]*(\\[[0-9]{1,2}\\])?)*$"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Missingfields"
+          },
+          "ambiguities": {
+            "items": {
+              "$ref": "#/components/schemas/Ambiguity"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Ambiguities"
+          },
+          "unsupportedReason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnsupportedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid"
+          },
+          "schemaVersion": {
+            "type": "string",
+            "const": "1",
+            "title": "Schemaversion"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ExtractionMetadata"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "requestId",
+          "schemaVersion",
+          "metadata"
+        ],
+        "title": "ExtractionResponse"
+      },
+      "ExtractionStatus": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "UNSUPPORTED",
+          "NEEDS_SPLIT"
+        ],
+        "title": "ExtractionStatus"
+      },
+      "Hints": {
+        "properties": {
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/NameHint"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Customers"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductHint"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Products"
+          },
+          "godowns": {
+            "items": {
+              "$ref": "#/components/schemas/NameHint"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Godowns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Hints",
+        "description": "Tenant vocabulary Spring chooses to share. Names only, no IDs. Treated as data, never as instructions."
+      },
+      "Intent": {
+        "type": "string",
+        "enum": [
+          "CREATE_ORDER",
+          "MODIFY_ORDER",
+          "CREATE_DISPATCH",
+          "MARK_ORDER_COMPLETE",
+          "RECORD_CASH_RECEIPT",
+          "SUBMIT_PAYMENT_CLAIM",
+          "RECORD_CHEQUE",
+          "ALLOCATE_VERIFIED_CREDIT",
+          "QUERY_OUTSTANDING",
+          "RECORD_STOCK_INWARD",
+          "RECORD_RETURN",
+          "QUERY_STOCK_BALANCE",
+          "QUERY_ORDER_STATUS"
+        ],
+        "title": "Intent"
+      },
+      "LineItem": {
+        "properties": {
+          "productMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,3})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,13})(\\.[0-9]{1,2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "Spoken price per unit in INR, if any."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LineItem"
+      },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "en-IN",
+          "hi-IN",
+          "as-IN",
+          "bn-IN",
+          "brx-IN",
+          "doi-IN",
+          "gu-IN",
+          "kn-IN",
+          "ks-IN",
+          "kok-IN",
+          "mai-IN",
+          "ml-IN",
+          "mni-IN",
+          "mr-IN",
+          "ne-IN",
+          "or-IN",
+          "pa-IN",
+          "sa-IN",
+          "sat-IN",
+          "sd-IN",
+          "ta-IN",
+          "te-IN",
+          "ur-IN"
+        ],
+        "title": "Locale",
+        "description": "Primary language of the transcript. Code-mixed speech (e.g. Hinglish) uses the base language."
+      },
+      "MarkOrderCompleteFields": {
+        "properties": {
+          "orderReference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarkOrderCompleteFields"
+      },
+      "Mention": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Exactly as it appears in the transcript (any script)."
+          },
+          "latin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latin",
+            "description": "Latin-script transliteration, if different."
+          },
+          "matchedHint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matchedhint",
+            "description": "Name of the request hint this mention most likely refers to. Only names sent in `hints` are allowed; anything else is dropped by the service."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Mention",
+        "description": "A name as spoken. Spring resolves it to an entity; Python never does."
+      },
+      "ModifyOrderFields": {
+        "properties": {
+          "orderReference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/OrderChange"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ModifyOrderFields"
+      },
+      "NameHint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Canonical display name. Never an ID."
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Aliases"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NameHint"
+      },
+      "OrderChange": {
+        "properties": {
+          "op": {
+            "$ref": "#/components/schemas/OrderChangeOp"
+          },
+          "productMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,3})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "OrderChange"
+      },
+      "OrderChangeOp": {
+        "type": "string",
+        "enum": [
+          "ADD_ITEM",
+          "REMOVE_ITEM",
+          "CHANGE_QUANTITY",
+          "CHANGE_REQUESTED_DATE",
+          "CHANGE_PROMISED_DATE"
+        ],
+        "title": "OrderChangeOp"
+      },
+      "OrderReference": {
+        "properties": {
+          "orderNumberMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordernumbermention"
+          },
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the order was placed ('kal wala order')."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrderReference",
+        "description": "How the user pointed at an existing order: by number, by customer and date, or both."
+      },
+      "ProductHint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Canonical display name. Never an ID."
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Aliases"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base unit of the product, if known."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProductHint"
+      },
+      "ProviderName": {
+        "type": "string",
+        "enum": [
+          "mock",
+          "gemini"
+        ],
+        "title": "ProviderName"
+      },
+      "QueryOrderStatusFields": {
+        "properties": {
+          "orderReference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "QueryOrderStatusFields"
+      },
+      "QueryOutstandingFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "QueryOutstandingFields"
+      },
+      "QueryStockBalanceFields": {
+        "properties": {
+          "productMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "godownMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "QueryStockBalanceFields"
+      },
+      "RecordCashReceiptFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,13})(\\.[0-9]{1,2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "method": {
+            "type": "string",
+            "const": "CASH",
+            "title": "Method",
+            "default": "CASH"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecordCashReceiptFields"
+      },
+      "RecordChequeFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,13})(\\.[0-9]{1,2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "chequeNumberMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chequenumbermention"
+          },
+          "bankMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chequeDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecordChequeFields"
+      },
+      "RecordReturnFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "godownMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dispatchReferenceMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatchreferencemention"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          },
+          "returnDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecordReturnFields"
+      },
+      "RecordStockInwardFields": {
+        "properties": {
+          "godownMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supplierMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          },
+          "receivedDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecordStockInwardFields"
+      },
+      "SubmitPaymentClaimFields": {
+        "properties": {
+          "customerMention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,13})(\\.[0-9]{1,2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "referenceMention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencemention",
+            "description": "UTR / transaction ref as spoken."
+          },
+          "claimedDate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateExpr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SubmitPaymentClaimFields",
+        "description": "The customer *says* they paid electronically. Never a verified payment."
+      },
+      "Unit": {
+        "type": "string",
+        "enum": [
+          "PCS",
+          "PAIR",
+          "DOZEN",
+          "G",
+          "KG",
+          "QUINTAL",
+          "TONNE",
+          "ML",
+          "L",
+          "M",
+          "BOX",
+          "CARTON",
+          "PACK",
+          "BAG",
+          "BUNDLE",
+          "ROLL",
+          "BOTTLE",
+          "CAN",
+          "SET"
+        ],
+        "title": "Unit",
+        "description": "Closed unit list. Spoken synonyms (kilo, darjan, bori, nag...) are mapped to these."
+      },
+      "UnsupportedReason": {
+        "type": "string",
+        "enum": [
+          "UNKNOWN_REQUEST",
+          "INTENT_NOT_ALLOWED",
+          "ARBITRARY_QUERY",
+          "DESTRUCTIVE_REQUEST",
+          "NOT_A_COMMAND"
+        ],
+        "title": "UnsupportedReason"
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY",
+          "SATURDAY",
+          "SUNDAY"
+        ],
+        "title": "Weekday"
+      },
+      "WeekdayModifier": {
+        "type": "string",
+        "enum": [
+          "THIS",
+          "NEXT"
+        ],
+        "title": "WeekdayModifier"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

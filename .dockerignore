@@ -1,0 +1,10 @@
+.venv
+.git
+.env
+.dev-keys
+**/__pycache__
+tests
+scripts
+*.pdf
+contract/examples
+contract/openapi-v1.json

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.env
+.dev-keys/
+evaluation/reports/
+# Real users' transcripts imported from corrections: commit only with consent
+evaluation/datasets/**/corrections*.jsonl

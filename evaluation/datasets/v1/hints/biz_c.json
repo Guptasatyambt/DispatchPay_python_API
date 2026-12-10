@@ -1,0 +1,105 @@
+{
+  "description": "Held-out business C: agri inputs dealer. Held-out split ONLY: never tune prompts on it.",
+  "hints": {
+    "customers": [
+      {
+        "name": "Kisan Seva Kendra",
+        "aliases": [
+          "kisan seva",
+          "kisan kendra"
+        ]
+      },
+      {
+        "name": "Choudhary Agro",
+        "aliases": [
+          "Choudhary"
+        ]
+      },
+      {
+        "name": "Choudhary Fertilizers",
+        "aliases": [
+          "Choudhary"
+        ]
+      },
+      {
+        "name": "Malik Beej Bhandar",
+        "aliases": [
+          "Malik ji",
+          "Malik"
+        ]
+      },
+      {
+        "name": "Rathore Farms",
+        "aliases": [
+          "Rathore"
+        ]
+      }
+    ],
+    "products": [
+      {
+        "name": "Urea 45kg",
+        "aliases": [
+          "urea",
+          "yuriya"
+        ],
+        "unit": "BAG"
+      },
+      {
+        "name": "DAP 50kg",
+        "aliases": [
+          "dap",
+          "dee e pee"
+        ],
+        "unit": "BAG"
+      },
+      {
+        "name": "Hybrid Maize Seed 4kg",
+        "aliases": [
+          "makka beej",
+          "maize seed"
+        ],
+        "unit": "PACK"
+      },
+      {
+        "name": "Drip Pipe 16mm",
+        "aliases": [
+          "drip pipe",
+          "drip"
+        ],
+        "unit": "ROLL"
+      },
+      {
+        "name": "Pesticide Spray 1L",
+        "aliases": [
+          "spray 1 litre",
+          "spray"
+        ],
+        "unit": "BOTTLE"
+      },
+      {
+        "name": "Pesticide Spray 500ml",
+        "aliases": [
+          "spray 500",
+          "spray"
+        ],
+        "unit": "BOTTLE"
+      }
+    ],
+    "godowns": [
+      {
+        "name": "Gaon Godown",
+        "aliases": [
+          "gaon wala godown",
+          "gaon godown"
+        ]
+      },
+      {
+        "name": "Highway Godown",
+        "aliases": [
+          "highway wala",
+          "highway godown"
+        ]
+      }
+    ]
+  }
+}

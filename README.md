@@ -5,20 +5,41 @@ It is called only by the Spring backend (M11 voice orchestration). It has no dat
 credentials and no execution authority: Spring resolves entities, converts money and dates, checks
 permissions and asks the user to confirm.
 
-Status: **P01–P05 done** (foundation, frozen v1 contract, Gemini adapter, order/dispatch and payment extraction).
-Next: P06 inventory/queries, P07 held-out evaluation, P08 Spring integration.
+Status: **P01–P08 built** (foundation, frozen v1 contract, Gemini adapter, order/dispatch, payment, inventory and
+query extraction, offline evaluation, Spring integration kit). Pending: the first live held-out run (P07) and
+the rest of the P06 dev run, both waiting on the Gemini free-tier daily quota.
 
-## Evaluation (P04+)
+**Spring team: start with [docs/spring-integration.md](docs/spring-integration.md).**
+
+## Evaluation (P07)
 
 ```bash
-python -m evaluation.run --split dev --group orders_dispatch payments   # live, needs the Gemini key
-python -m evaluation.run --only od-007 --show-output             # one case with full output
+python -m evaluation.run --split dev                              # all dev groups (tune prompts here)
+python -m evaluation.run --group payments --only pay-015 --show-output
+python -m evaluation.run --split heldout --gate                   # held-out: exit 1 only on a safety breach
+python -m evaluation.compare evaluation/reports/A.json evaluation/reports/B.json
+python -m evaluation.corrections corrections.jsonl --split heldout --dry-run
 ```
 
-Labelled cases live in `evaluation/datasets/v1/<split>/<group>.jsonl`, and tenant hints in `.../hints/<business>.json`.
-Labels are partial: only the keys they state are checked (see `evaluation/matching.py`). Reports go to
-`evaluation/reports/`, which is git-ignored because it contains transcripts. Prompt examples must never use names
-from any dataset, and a test enforces this.
+* **Datasets** are versioned with the contract: `evaluation/datasets/v1/<split>/<group>.jsonl`, plus tenant hints in
+  `.../hints/<business>.json`. Labels are partial: only the keys they state are checked (`evaluation/matching.py`).
+* **Splits are business-separated.** `dev` uses business A and is what prompts are tuned on. `heldout` uses
+  businesses B (FMCG) and C (agri inputs), with order/dispatch, payment, inventory/query and **adversarial** groups
+  (prompt injection, SQL, ASR noise, mixed script, Indian number format, negation traps). Tests enforce that the
+  two splits share no business or name, and that no held-out name appears in any prompt. Never tune on `heldout`:
+  when it fails, add a similar case to `dev` and fix the prompt or guards there.
+* **Metrics** (`evaluation/metrics.py`): exact accuracy for status, intent, entity (`matchedHint`), quantity, unit,
+  amount, date and reference, per group and per locale. Two safety counts form the P07 gate, and both must be 0:
+  `silentGuess` (an ambiguous brand/pack/customer that got a hint anyway) and `unsafeMutation` (a state change
+  proposed where the label says there is none, or a different one, e.g. a claim proposed as cash).
+* **Reports** go to `evaluation/reports/` (git-ignored: transcripts). Each report records the dataset fingerprint, model,
+  prompt version and thinking level. `compare` refuses reports with different fingerprints.
+* **Corrections**: when a user edits a proposal before confirming, Spring can export the transcript plus the final
+  proposal (with hint names, never IDs). `evaluation.corrections` validates it against contract v1, turns it into a
+  case, refuses duplicate ids and refuses a business from the other split. `corrections*.jsonl` files are git-ignored
+  because they hold real transcripts.
+* **Free-tier quota:** Gemini's free tier allows **500 requests per day per model** (we hit it on 2026-12-10). A full
+  dev plus held-out run is about 165 calls with retries. A pilot with real users needs a paid tier.
 
 ## Payment gates (P05)
 
@@ -39,12 +60,33 @@ stays a receipt and "cash nahi, UPI kiya" stays a claim. A mixed sentence with n
 The word lists cover Hindi (Latin and Devanagari) and English. Other languages rely on the prompt until lists are added.
 A claim being re-classified still goes through the allowed-intents check.
 
+## Query gates (P06)
+
+`app/extraction/query_rules.py` runs before every other guard:
+
+* **No SQL, ever.** A transcript shaped like SQL ("select ... from", "drop table", "delete from", "; --") is
+  `UNSUPPORTED` / `ARBITRARY_QUERY`, whatever the model said. Query intents can only carry their allowlisted mention
+  fields (the strict contract rejects anything else), so Spring always runs its own fixed, tenant-scoped query.
+  Reports, totals, lists and exports ("sab customers ka", "is mahine ki sale") are `ARBITRARY_QUERY` via the prompt.
+* **A question is never a change.** If the transcript is a question ("bhej diya kya?", "gaya ki nahi", "was ... ?")
+  and the model proposed a mutation, order intents become `QUERY_ORDER_STATUS` and payment intents become
+  `QUERY_OUTSTANDING` (customer carried over). Stock inward and returns become `UNSUPPORTED`, because v1 has no "did it
+  arrive" query. Hindi "do" (two), "is" (this) and "are" (interjection) are deliberately not treated as English
+  question words.
+* **One intent per utterance.** Two actions, an action plus a question, or the same query for two products are
+  `NEEDS_SPLIT` (repeats allowed in `detectedIntents`).
+
+Not supported in v1 (returned as `UNSUPPORTED`): godown-to-godown transfers, setting stock counts, returns to a
+supplier, damage/write-offs, cancelling orders, marking accounts paid, discounts, refunds, bounced cheques.
+
 ## Providers
 
 * `DPAI_LLM_PROVIDER=mock`: answers from the golden fixtures, with no LLM calls. Use it for tests and while Spring builds M11.
 * `DPAI_LLM_PROVIDER=gemini`: real model over HTTP (`app/providers/gemini.py`). It uses JSON output constrained by a
   flat schema (`app/providers/llm_schema.py`), and the prompt version is in `app/extraction/prompts/v1/`. The strict v1
   contract still validates every answer, so invalid output becomes `502 INVALID_MODEL_OUTPUT` and never a proposal.
+  * Thinking level `medium` by default (`DPAI_GEMINI_THINKING_LEVEL`): on the dev set it fixed word-order
+    cases the model default got wrong, at a similar median latency (about 5 s).
   * Timing: 12 s per attempt, at most 1 retry on 408/429/5xx/timeouts, and a hard 20 s total budget (below Spring's 25 s).
   * Errors: 400/401/403/404 from Gemini are configuration problems, so they return `503 PROVIDER_UNAVAILABLE`
     with `retryable: false` and are not retried.
@@ -54,12 +96,16 @@ A claim being re-classified still goes through the allowed-intents check.
 
 ## Notes for the Spring team (M11.S06 worker)
 
+The full guide is [docs/spring-integration.md](docs/spring-integration.md). In short:
+
 * Call this service from the background worker, never from the user's request thread. `POST /v1/voice-commands`
   returns 202 immediately.
 * Use Java 21 virtual threads (`spring.threads.virtual.enabled=true`) and `RestClient`, with a 25 s read timeout.
 * Cap parallel extractions at about 4–8 to respect the Gemini quota. Retry only `retryable: true` errors, with backoff.
   Expire the command after about 5 minutes and offer manual entry.
 * Send a fresh JWT on every attempt. Reusing the same `requestId` is fine.
+* A unit that was not spoken ("50 pipe") comes back as `missingFields: ["items[0].unit"]`. The preview may prefill
+  the product's default unit, but the user must confirm it.
 
 ## Endpoints
 
@@ -92,11 +138,16 @@ curl -X POST localhost:8000/internal/v1/extractions -H "Authorization: Bearer $T
 ## Tests and contract
 
 ```bash
-pytest                                   # P01 + P02 gates, golden fixtures
+pytest                                   # all gates P01–P08 (no network)
 ruff check .
 python scripts/export_contract.py        # regenerate contract/openapi-v1.json + contract/examples/
 python scripts/export_contract.py --check   # CI: fails if the frozen contract drifted
+python scripts/conformance.py --base-url http://localhost:8000   # P08: a running service honours contract v1
 ```
+
+In mock mode, the transcripts `__mock:timeout__`, `__mock:rate_limited__`, `__mock:unavailable__`,
+`__mock:misconfigured__`, `__mock:invalid_output__` and `__mock:slow:<s>__` simulate provider failures for
+Spring's tests. The service refuses to start with the mock provider when `DPAI_ENV=prod`.
 
 ## Service auth (for the Spring team)
 
@@ -146,7 +197,7 @@ Envelope: `{code, message, correlationId, retryable, details}`. `X-Correlation-I
 |---|---|---|
 | 401 | UNAUTHENTICATED | fix config; do not retry with the same token |
 | 411/413/422 | LENGTH_REQUIRED / PAYLOAD_TOO_LARGE / CONTRACT_VIOLATION | bug on the caller side; do not retry |
-| 429/503/504 | PROVIDER_RATE_LIMITED / PROVIDER_UNAVAILABLE / PROVIDER_TIMEOUT | retry with backoff (bounded), then manual entry |
+| 429/503/504 | PROVIDER_RATE_LIMITED / PROVIDER_UNAVAILABLE / PROVIDER_TIMEOUT | retry with backoff (bounded) **only if `retryable` is true**, then manual entry |
 | 502 | INVALID_MODEL_OUTPUT | do not retry; mark extraction failed, manual entry |
 
 ## Layout
@@ -155,7 +206,9 @@ Envelope: `{code, message, correlationId, retryable, details}`. `X-Correlation-I
 app/contract/v1/   frozen schema (request, response, per-intent fields, errors)
 app/security.py    JWT verification, replay cache
 app/extraction/    pipeline + deterministic guards
-app/providers/     LlmProvider interface, mock (Gemini in P03)
+app/providers/     LlmProvider interface, Gemini adapter, mock (golden fixtures + failure simulation)
 contract/          fixtures (source of truth), generated OpenAPI + examples for Spring
-scripts/           dev_jwt.py, export_contract.py
+evaluation/        offline evaluation: datasets (dev / held-out), metrics, compare, corrections import
+docs/              Spring integration guide
+scripts/           dev_jwt.py, export_contract.py, conformance.py, smoke_gemini.py
 ```

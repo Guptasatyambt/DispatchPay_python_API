@@ -1,0 +1,118 @@
+{
+  "description": "Held-out business B: FMCG/grocery distributor. Held-out split ONLY: never tune prompts on it.",
+  "hints": {
+    "customers": [
+      {
+        "name": "Bansal Kirana",
+        "aliases": [
+          "Bansal",
+          "Bansal kirana"
+        ]
+      },
+      {
+        "name": "Jaiswal General Store",
+        "aliases": [
+          "Jaiswal ji",
+          "Jaiswal"
+        ]
+      },
+      {
+        "name": "Patel Provision",
+        "aliases": [
+          "Patel"
+        ]
+      },
+      {
+        "name": "Patel Traders",
+        "aliases": [
+          "Patel"
+        ]
+      },
+      {
+        "name": "Yadav Dairy",
+        "aliases": [
+          "Yadav dairy",
+          "Yadav ji"
+        ]
+      },
+      {
+        "name": "Sethi Mart",
+        "aliases": [
+          "Sethi"
+        ]
+      }
+    ],
+    "products": [
+      {
+        "name": "Fortune Soyabean Oil 1L",
+        "aliases": [
+          "fortune 1 litre"
+        ],
+        "unit": "BOTTLE"
+      },
+      {
+        "name": "Fortune Soyabean Oil 15L",
+        "aliases": [
+          "fortune 15 litre",
+          "fortune tin"
+        ],
+        "unit": "CAN"
+      },
+      {
+        "name": "Tata Salt 1kg",
+        "aliases": [
+          "tata namak",
+          "tata salt"
+        ],
+        "unit": "PACK"
+      },
+      {
+        "name": "Aashirvaad Atta 10kg",
+        "aliases": [
+          "atta",
+          "aashirvaad"
+        ],
+        "unit": "BAG"
+      },
+      {
+        "name": "Parle-G 100g",
+        "aliases": [
+          "parle g",
+          "parle"
+        ],
+        "unit": "BOX"
+      },
+      {
+        "name": "Surf Excel 1kg",
+        "aliases": [
+          "surf",
+          "surf excel"
+        ],
+        "unit": "PACK"
+      },
+      {
+        "name": "Maggi 70g",
+        "aliases": [
+          "maggi"
+        ],
+        "unit": "CARTON"
+      }
+    ],
+    "godowns": [
+      {
+        "name": "Mandi Godown",
+        "aliases": [
+          "mandi godown",
+          "mandi wala"
+        ]
+      },
+      {
+        "name": "Station Road Godown",
+        "aliases": [
+          "station godown",
+          "station wala"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "description": "Spring sent no hints, so the model's matchedHint is removed by the guard.",
+  "request": {
+    "requestId": "7f3c2a10-0000-4000-8000-000000000016",
+    "schemaVersion": "1",
+    "transcript": "Ramesh se paanch hazaar cash mile",
+    "locale": "hi-IN",
+    "allowedIntents": [
+      "RECORD_CASH_RECEIPT"
+    ],
+    "captureContext": {
+      "capturedAt": "2026-12-10T04:00:00Z",
+      "timezone": "Asia/Kolkata",
+      "asrVersion": "whisper-small-q5_1"
+    },
+    "hints": {}
+  },
+  "response": {
+    "status": "OK",
+    "intent": "RECORD_CASH_RECEIPT",
+    "fields": {
+      "customerMention": {
+        "text": "Ramesh",
+        "latin": null,
+        "matchedHint": null
+      },
+      "amount": "5000",
+      "currency": "INR",
+      "method": "CASH",
+      "receivedDate": null
+    },
+    "detectedIntents": [],
+    "missingFields": [],
+    "ambiguities": [],
+    "unsupportedReason": null,
+    "requestId": "7f3c2a10-0000-4000-8000-000000000016",
+    "schemaVersion": "1",
+    "metadata": {
+      "provider": "mock",
+      "modelVersion": "mock-fixtures-v1",
+      "promptVersion": "v1.4",
+      "latencyMs": 0
+    }
+  }
+}
